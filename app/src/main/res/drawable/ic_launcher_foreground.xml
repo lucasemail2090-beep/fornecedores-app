@@ -6,7 +6,7 @@
     android:viewportHeight="108">
     <!-- etiqueta de preco amarela -->
     <path
-        android:fillColor="#007AFF"
+        android:fillColor="#111111"
         android:pathData="M30,30 L62,30 L82,50 L54,78 L30,54 Z" />
     <!-- furo da etiqueta -->
     <path
