@@ -15,6 +15,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -30,23 +32,27 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
 
-    // Paleta estilo iOS
-    private static final int BG = Color.parseColor("#F2F2F7");
+    private static final int BG = Color.parseColor("#F6F6F4");
     private static final int CARD = Color.WHITE;
-    private static final int BLUE = Color.parseColor("#007AFF");
-    private static final int GREEN = Color.parseColor("#248A3D");
-    private static final int TEXT = Color.parseColor("#000000");
-    private static final int MUTED = Color.parseColor("#8E8E93");
-    private static final int SEG_BG = Color.parseColor("#E3E3E8");
-    private static final int SEARCH_BG = Color.parseColor("#E3E3E8");
+    private static final int INK = Color.parseColor("#111111");
+    private static final int MUTED = Color.parseColor("#8A8A85");
+    private static final int LINE = Color.parseColor("#E8E8E3");
+    private static final int GREEN = Color.parseColor("#1F7A3D");
+    private static final int GREEN_BG = Color.parseColor("#E7F3EA");
+    private static final int CHIP_BG = Color.parseColor("#ECECE8");
+    private static final int[] AVATAR_COLORS = {
+            Color.parseColor("#111111"), Color.parseColor("#2F5D50"),
+            Color.parseColor("#7A4A21"), Color.parseColor("#33415C"),
+            Color.parseColor("#5C374C"), Color.parseColor("#6B705C")
+    };
 
     private final List<JSONObject> items = new ArrayList<>();
-    private LinearLayout listBox;
-    private EditText search;
-    private TextView countLabel;
-    private Button segNome;
-    private Button segPreco;
-    private boolean sortByPrice = false;
+    private LinearLayout content;
+    private LinearLayout tabBar;
+    private int tab = 0; // 0 inicio, 1 vendedores, 2 resumo
+    private String filter = "Todos";
+    private String query = "";
+    private boolean sortByPrice = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,128 +64,195 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        root.setPadding(dp(20), dp(24), dp(20), dp(12));
-
-        // Cabecalho: titulo grande + botao circular de adicionar
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        TextView title = new TextView(this);
-        title.setText("Fornecedores");
-        title.setTextColor(TEXT);
-        title.setTextSize(34);
-        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        titles.addView(title);
-        countLabel = new TextView(this);
-        countLabel.setTextColor(MUTED);
-        countLabel.setTextSize(15);
-        titles.addView(countLabel);
-        header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        Button add = new Button(this);
-        add.setText("+");
-        add.setTextSize(26);
-        add.setTextColor(Color.WHITE);
-        add.setAllCaps(false);
-        add.setPadding(0, 0, 0, dp(3));
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(BLUE);
-        add.setBackground(circle);
-        add.setOnClickListener(v -> editDialog(null));
-        header.addView(add, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        root.addView(header);
-
-        // Busca estilo iOS
-        search = new EditText(this);
-        search.setHint("Buscar");
-        search.setHintTextColor(MUTED);
-        search.setTextColor(TEXT);
-        search.setTextSize(17);
-        search.setSingleLine(true);
-        search.setPadding(dp(14), dp(10), dp(14), dp(10));
-        GradientDrawable sbg = new GradientDrawable();
-        sbg.setColor(SEARCH_BG);
-        sbg.setCornerRadius(dp(10));
-        search.setBackground(sbg);
-        search.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b, int c) { render(); }
-            public void afterTextChanged(Editable s) {}
-        });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = dp(16);
-        root.addView(search, slp);
-
-        // Controle segmentado Nome | Preco
-        LinearLayout seg = new LinearLayout(this);
-        seg.setOrientation(LinearLayout.HORIZONTAL);
-        seg.setPadding(dp(2), dp(2), dp(2), dp(2));
-        GradientDrawable segBg = new GradientDrawable();
-        segBg.setColor(SEG_BG);
-        segBg.setCornerRadius(dp(9));
-        seg.setBackground(segBg);
-        segNome = segment("Nome");
-        segPreco = segment("Preço");
-        segNome.setOnClickListener(v -> { sortByPrice = false; render(); });
-        segPreco.setOnClickListener(v -> { sortByPrice = true; render(); });
-        seg.addView(segNome, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        seg.addView(segPreco, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams segLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        segLp.topMargin = dp(12);
-        segLp.bottomMargin = dp(14);
-        root.addView(seg, segLp);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
-        listBox = new LinearLayout(this);
-        listBox.setOrientation(LinearLayout.VERTICAL);
-        listBox.setPadding(0, 0, 0, dp(20));
-        scroll.addView(listBox);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(26), dp(20), dp(28));
+        scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        tabBar = new LinearLayout(this);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setBackgroundColor(Color.WHITE);
+        tabBar.setPadding(dp(12), dp(8), dp(12), dp(14));
+        tabBar.setElevation(dp(8));
+        root.addView(tabBar);
 
         setContentView(root);
         render();
     }
 
-    private Button segment(String text) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setAllCaps(false);
-        b.setTextSize(14);
-        b.setPadding(0, dp(6), 0, dp(6));
-        return b;
-    }
-
-    private void paintSegments() {
-        paintSegment(segNome, !sortByPrice);
-        paintSegment(segPreco, sortByPrice);
-    }
-
-    private void paintSegment(Button b, boolean selected) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(selected ? Color.WHITE : Color.TRANSPARENT);
-        bg.setCornerRadius(dp(7));
-        b.setBackground(bg);
-        b.setTextColor(TEXT);
-        b.setTypeface(Typeface.create("sans-serif", selected ? Typeface.BOLD : Typeface.NORMAL));
-        b.setElevation(selected ? dp(1) : 0);
-    }
-
     private void render() {
-        paintSegments();
-        countLabel.setText(items.size() + (items.size() == 1 ? " vendedor anotado" : " vendedores anotados"));
-        listBox.removeAllViews();
-        String q = search.getText().toString().trim().toLowerCase(Locale.ROOT);
+        content.removeAllViews();
+        paintTabBar();
+        if (tab == 0) renderHome();
+        else if (tab == 1) renderList();
+        else renderSummary();
+    }
 
+    // ---------- INICIO / DASHBOARD ----------
+    private void renderHome() {
+        content.addView(text("Olá, Estelar", 15, MUTED, false));
+        TextView h = text("Seus fornecedores", 30, INK, true);
+        h.setPadding(0, dp(2), 0, dp(18));
+        content.addView(h);
+
+        // Cartao principal preto
+        LinearLayout hero = card(INK, 24);
+        hero.setPadding(dp(22), dp(20), dp(22), dp(20));
+        hero.addView(text("VENDEDORES ANOTADOS", 11, Color.parseColor("#9C9C96"), true));
+        TextView big = text(String.valueOf(items.size()), 44, Color.WHITE, true);
+        big.setPadding(0, dp(4), 0, dp(2));
+        hero.addView(big);
+        hero.addView(text(countBy("Robux") + " de Robux  ·  " + countBy("Valorant")
+                + " de Valorant  ·  " + (items.size() - countBy("Robux") - countBy("Valorant"))
+                + " outros", 14, Color.parseColor("#C9C9C2"), false));
+        content.addView(hero);
+
+        // Melhores precos
+        content.addView(sectionTitle("Melhores preços agora"));
+        JSONObject bestRobux = bestOf("Robux");
+        JSONObject bestValorant = bestOf("Valorant");
+        if (bestRobux != null) content.addView(dealRow(bestRobux, "Robux · milheiro"));
+        if (bestValorant != null) content.addView(dealRow(bestValorant, "Valorant · conta Platina"));
+
+        // Acoes rapidas
+        content.addView(sectionTitle("Ações rápidas"));
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.addView(actionCard("＋", "Novo\nvendedor", v -> editDialog(null)),
+                weighted(1, dp(6)));
+        actions.addView(actionCard("☰", "Ver\ntodos", v -> { tab = 1; render(); }),
+                weighted(1, dp(6)));
+        actions.addView(actionCard("◔", "Resumo\nde preços", v -> { tab = 2; render(); }),
+                weighted(1, 0));
+        content.addView(actions);
+
+        // Recentes
+        content.addView(sectionTitle("Anotados"));
+        int shown = 0;
+        for (JSONObject o : items) {
+            if (shown++ >= 4) break;
+            content.addView(rowCard(o));
+        }
+        if (items.size() > 4) {
+            TextView more = text("Ver todos os " + items.size() + "  →", 15, INK, true);
+            more.setGravity(Gravity.CENTER);
+            more.setPadding(0, dp(10), 0, dp(6));
+            more.setOnClickListener(v -> { tab = 1; render(); });
+            content.addView(more);
+        }
+    }
+
+    private View dealRow(JSONObject o, String label) {
+        LinearLayout c = card(CARD, 20);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(dp(16), dp(14), dp(16), dp(14));
+        c.addView(avatar(o.optString("nome")));
+        LinearLayout mid = new LinearLayout(this);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setPadding(dp(12), 0, 0, 0);
+        mid.addView(text(o.optString("nome"), 16, INK, true));
+        mid.addView(text(label, 13, MUTED, false));
+        c.addView(mid, weighted(1, 0));
+        TextView price = text(priceLabel(o), 16, GREEN, true);
+        c.addView(price);
+        c.setOnClickListener(v -> editDialog(o));
+        return c;
+    }
+
+    private View actionCard(String icon, String label, View.OnClickListener click) {
+        LinearLayout c = card(CARD, 20);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(dp(8), dp(16), dp(8), dp(14));
+        TextView i = text(icon, 22, INK, false);
+        i.setGravity(Gravity.CENTER);
+        c.addView(i);
+        TextView l = text(label, 13, INK, true);
+        l.setGravity(Gravity.CENTER);
+        l.setPadding(0, dp(6), 0, 0);
+        c.addView(l);
+        c.setOnClickListener(click);
+        return c;
+    }
+
+    // ---------- VENDEDORES ----------
+    private void renderList() {
+        TextView h = text("Vendedores", 30, INK, true);
+        h.setPadding(0, 0, 0, dp(14));
+        content.addView(h);
+
+        EditText search = new EditText(this);
+        search.setHint("Buscar vendedor ou produto");
+        search.setHintTextColor(MUTED);
+        search.setTextColor(INK);
+        search.setTextSize(16);
+        search.setSingleLine(true);
+        search.setText(query);
+        search.setSelection(query.length());
+        search.setPadding(dp(16), dp(12), dp(16), dp(12));
+        GradientDrawable sbg = new GradientDrawable();
+        sbg.setColor(CHIP_BG);
+        sbg.setCornerRadius(dp(14));
+        search.setBackground(sbg);
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                query = s.toString();
+                renderListBody();
+            }
+            public void afterTextChanged(Editable s) {}
+        });
+        content.addView(search);
+
+        // Chips de filtro
+        HorizontalScrollView hsv = new HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.setPadding(0, dp(14), 0, dp(4));
+        for (String f : new String[]{"Todos", "Robux", "Valorant", "Outros"}) {
+            TextView chip = text(f, 14, f.equals(filter) ? Color.WHITE : INK, true);
+            chip.setPadding(dp(16), dp(8), dp(16), dp(8));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(f.equals(filter) ? INK : CHIP_BG);
+            bg.setCornerRadius(dp(999));
+            chip.setBackground(bg);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(8);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> { filter = f; render(); });
+            chips.addView(chip);
+        }
+        hsv.addView(chips);
+        content.addView(hsv);
+
+        TextView sort = text(sortByPrice ? "Ordenado por menor preço  ⇅" : "Ordenado por nome  ⇅",
+                13, MUTED, true);
+        sort.setPadding(0, dp(8), 0, dp(10));
+        sort.setOnClickListener(v -> { sortByPrice = !sortByPrice; render(); });
+        content.addView(sort);
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setTag("listBody");
+        content.addView(body);
+        renderListBody();
+    }
+
+    private void renderListBody() {
+        LinearLayout body = content.findViewWithTag("listBody");
+        if (body == null) return;
+        body.removeAllViews();
+        String q = query.trim().toLowerCase(Locale.ROOT);
         List<JSONObject> shown = new ArrayList<>();
         for (JSONObject o : items) {
+            if (!filter.equals("Todos") && !category(o).equals(filter)) continue;
             String hay = (o.optString("nome") + " " + o.optString("produto") + " "
                     + o.optString("plataforma")).toLowerCase(Locale.ROOT);
             if (q.isEmpty() || hay.contains(q)) shown.add(o);
@@ -187,95 +260,259 @@ public class MainActivity extends Activity {
         Collections.sort(shown, (a, b) -> sortByPrice
                 ? Double.compare(price(a), price(b))
                 : a.optString("nome").compareToIgnoreCase(b.optString("nome")));
-
         if (shown.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText("Nenhum vendedor aqui ainda.\nToca no + pra anotar o primeiro.");
-            empty.setTextColor(MUTED);
-            empty.setTextSize(16);
+            TextView empty = text("Nada por aqui ainda.", 15, MUTED, false);
             empty.setGravity(Gravity.CENTER);
-            empty.setPadding(0, dp(48), 0, 0);
-            listBox.addView(empty);
+            empty.setPadding(0, dp(36), 0, 0);
+            body.addView(empty);
             return;
         }
-        for (JSONObject o : shown) listBox.addView(card(o));
+        for (JSONObject o : shown) body.addView(rowCard(o));
     }
 
-    private View card(JSONObject o) {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
+    private View rowCard(JSONObject o) {
+        LinearLayout c = card(CARD, 20);
         c.setPadding(dp(16), dp(14), dp(16), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(CARD);
-        bg.setCornerRadius(dp(16));
-        c.setBackground(bg);
-        c.setElevation(dp(1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(12);
-        c.setLayoutParams(lp);
-        c.setOnClickListener(v -> editDialog(o));
 
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = new TextView(this);
-        name.setText(o.optString("nome"));
-        name.setTextColor(TEXT);
-        name.setTextSize(17);
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        top.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView chevron = new TextView(this);
-        chevron.setText("›");
-        chevron.setTextColor(Color.parseColor("#C7C7CC"));
-        chevron.setTextSize(22);
-        top.addView(chevron);
+        top.addView(avatar(o.optString("nome")));
+        LinearLayout mid = new LinearLayout(this);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setPadding(dp(12), 0, 0, 0);
+        mid.addView(text(o.optString("nome"), 16, INK, true));
+        if (!o.optString("produto").isEmpty())
+            mid.addView(text(o.optString("produto"), 13, MUTED, false));
+        top.addView(mid, weighted(1, 0));
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.END);
+        right.addView(text(priceLabel(o), 16, INK, true));
+        if (!o.optString("minimo").isEmpty())
+            right.addView(text("mín. " + o.optString("minimo"), 12, MUTED, false));
+        top.addView(right);
         c.addView(top);
 
-        if (!o.optString("produto").isEmpty())
-            c.addView(line(o.optString("produto"), MUTED, 15));
-
-        double p = price(o);
-        StringBuilder sb2 = new StringBuilder();
-        if (p > 0 && o.optString("minimo").contains("conta")) {
-            sb2.append(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f por conta", p));
-        } else if (p > 0) {
-            sb2.append(String.format(Locale.forLanguageTag("pt-BR"),
-                    "R$ %.5f/un  •  1.000 = R$ %.2f", p, p * 1000));
-        }
-        if (sb2.length() > 0) {
-            TextView priceLine = line(sb2.toString(), GREEN, 16);
-            priceLine.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            c.addView(priceLine);
-        }
-
-        StringBuilder sb3 = new StringBuilder();
-        if (!o.optString("plataforma").isEmpty()) sb3.append(o.optString("plataforma"));
-        if (!o.optString("minimo").isEmpty()) {
-            if (sb3.length() > 0) sb3.append("  •  ");
-            sb3.append("mín. ").append(o.optString("minimo"));
-        }
+        StringBuilder meta = new StringBuilder();
+        if (!o.optString("plataforma").isEmpty()) meta.append(o.optString("plataforma"));
         if (!o.optString("avaliacoes").isEmpty()) {
-            if (sb3.length() > 0) sb3.append("  •  ");
-            sb3.append("★ ").append(o.optString("avaliacoes"));
+            if (meta.length() > 0) meta.append("   ·   ");
+            meta.append("★ ").append(o.optString("avaliacoes"));
         }
         if (!o.optString("entrega").isEmpty()) {
-            if (sb3.length() > 0) sb3.append("  •  ");
-            sb3.append(o.optString("entrega"));
+            if (meta.length() > 0) meta.append("   ·   ");
+            meta.append(o.optString("entrega"));
         }
-        if (sb3.length() > 0) c.addView(line(sb3.toString(), MUTED, 14));
-
-        if (!o.optString("notas").isEmpty()) c.addView(line(o.optString("notas"), MUTED, 14));
+        if (meta.length() > 0) {
+            TextView m = text(meta.toString(), 13, MUTED, false);
+            m.setPadding(dp(54), dp(8), 0, 0);
+            c.addView(m);
+        }
+        if (!o.optString("notas").isEmpty()) {
+            TextView n = text(o.optString("notas"), 13, MUTED, false);
+            n.setPadding(dp(54), dp(3), 0, 0);
+            c.addView(n);
+        }
+        c.setOnClickListener(v -> editDialog(o));
         return c;
     }
 
-    private TextView line(String s, int color, float size) {
+    // ---------- RESUMO ----------
+    private void renderSummary() {
+        TextView h = text("Resumo", 30, INK, true);
+        h.setPadding(0, 0, 0, dp(6));
+        content.addView(h);
+        TextView sub = text("Comparando o que você anotou.", 15, MUTED, false);
+        sub.setPadding(0, 0, 0, dp(18));
+        content.addView(sub);
+
+        content.addView(statRow("Vendedores", String.valueOf(items.size())));
+        content.addView(statRow("De Robux", String.valueOf(countBy("Robux"))));
+        content.addView(statRow("De Valorant", String.valueOf(countBy("Valorant"))));
+
+        content.addView(sectionTitle("Preço do milheiro de Robux"));
+        List<JSONObject> robux = new ArrayList<>();
+        for (JSONObject o : items) if (category(o).equals("Robux") && price(o) > 0) robux.add(o);
+        Collections.sort(robux, (a, b) -> Double.compare(price(a), price(b)));
+        double max = robux.isEmpty() ? 1 : price(robux.get(robux.size() - 1)) * 1000;
+        LinearLayout chart = card(CARD, 20);
+        chart.setPadding(dp(18), dp(16), dp(18), dp(16));
+        for (JSONObject o : robux) {
+            double v = price(o) * 1000;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(5), 0, dp(5));
+            TextView name = text(o.optString("nome"), 13, INK, false);
+            row.addView(name, new LinearLayout.LayoutParams(dp(92), ViewGroup.LayoutParams.WRAP_CONTENT));
+            FrameLayout track = new FrameLayout(this);
+            GradientDrawable tbg = new GradientDrawable();
+            tbg.setColor(CHIP_BG);
+            tbg.setCornerRadius(dp(999));
+            track.setBackground(tbg);
+            View bar = new View(this);
+            GradientDrawable bbg = new GradientDrawable();
+            bbg.setColor(o == robux.get(0) ? GREEN : INK);
+            bbg.setCornerRadius(dp(999));
+            bar.setBackground(bbg);
+            track.addView(bar, new FrameLayout.LayoutParams(
+                    (int) (dp(120) * (v / max)), dp(10)));
+            row.addView(track, new LinearLayout.LayoutParams(dp(120), dp(10)));
+            TextView val = text(String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", v),
+                    13, INK, true);
+            val.setPadding(dp(10), 0, 0, 0);
+            row.addView(val);
+            chart.addView(row);
+        }
+        if (robux.isEmpty()) chart.addView(text("Sem vendedores de Robux anotados.", 14, MUTED, false));
+        content.addView(chart);
+
+        content.addView(sectionTitle("Conta Valorant Platina"));
+        List<JSONObject> val = new ArrayList<>();
+        for (JSONObject o : items) if (category(o).equals("Valorant") && price(o) > 0) val.add(o);
+        Collections.sort(val, (a, b) -> Double.compare(price(a), price(b)));
+        for (JSONObject o : val) content.addView(rowCard(o));
+        if (val.isEmpty()) content.addView(text("Sem vendedores de Valorant anotados.", 14, MUTED, false));
+    }
+
+    private View statRow(String label, String value) {
+        LinearLayout c = card(CARD, 18);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(dp(18), dp(14), dp(18), dp(14));
+        c.addView(text(label, 15, MUTED, false), weighted(1, 0));
+        c.addView(text(value, 18, INK, true));
+        return c;
+    }
+
+    // ---------- MENU INFERIOR ----------
+    private void paintTabBar() {
+        tabBar.removeAllViews();
+        tabBar.addView(tabItem("⌂", "Início", 0), weighted(1, 0));
+        tabBar.addView(tabItem("☰", "Vendedores", 1), weighted(1, 0));
+
+        Button add = new Button(this);
+        add.setText("+");
+        add.setTextSize(24);
+        add.setTextColor(Color.WHITE);
+        add.setAllCaps(false);
+        add.setPadding(0, 0, 0, dp(3));
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(INK);
+        add.setBackground(circle);
+        add.setOnClickListener(v -> editDialog(null));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(52), dp(52));
+        alp.leftMargin = dp(8);
+        alp.rightMargin = dp(8);
+        tabBar.addView(add, alp);
+
+        tabBar.addView(tabItem("◔", "Resumo", 2), weighted(1, 0));
+        // espaco fantasma pra centralizar o +
+        View ghost = new View(this);
+        tabBar.addView(ghost, weighted(1, 0));
+    }
+
+    private View tabItem(String icon, String label, int index) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
+        t.setPadding(0, dp(4), 0, 0);
+        int color = tab == index ? INK : MUTED;
+        TextView i = text(icon, 20, color, false);
+        i.setGravity(Gravity.CENTER);
+        t.addView(i);
+        TextView l = text(label, 11, color, tab == index);
+        l.setGravity(Gravity.CENTER);
+        t.addView(l);
+        t.setOnClickListener(v -> { tab = index; render(); });
+        return t;
+    }
+
+    // ---------- AJUDANTES ----------
+    private LinearLayout card(int color, int radius) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(dp(radius));
+        if (color == CARD) bg.setStroke(1, LINE);
+        c.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(12);
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    private TextView sectionTitle(String s) {
+        TextView t = text(s, 17, INK, true);
+        t.setPadding(0, dp(14), 0, dp(10));
+        return t;
+    }
+
+    private TextView text(String s, float size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextColor(color);
         t.setTextSize(size);
-        t.setPadding(0, dp(3), 0, 0);
+        t.setTextColor(color);
+        t.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif",
+                bold ? Typeface.BOLD : Typeface.NORMAL));
         return t;
+    }
+
+    private TextView avatar(String name) {
+        TextView a = new TextView(this);
+        String initial = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT);
+        a.setText(initial);
+        a.setTextColor(Color.WHITE);
+        a.setTextSize(17);
+        a.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        a.setGravity(Gravity.CENTER);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(AVATAR_COLORS[Math.abs(name.hashCode()) % AVATAR_COLORS.length]);
+        a.setBackground(bg);
+        a.setLayoutParams(new LinearLayout.LayoutParams(dp(42), dp(42)));
+        return a;
+    }
+
+    private LinearLayout.LayoutParams weighted(float w, int rightMargin) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, w);
+        lp.rightMargin = rightMargin;
+        return lp;
+    }
+
+    private String category(JSONObject o) {
+        String p = o.optString("produto").toLowerCase(Locale.ROOT);
+        if (p.contains("robux")) return "Robux";
+        if (p.contains("valorant")) return "Valorant";
+        return "Outros";
+    }
+
+    private int countBy(String cat) {
+        int n = 0;
+        for (JSONObject o : items) if (category(o).equals(cat)) n++;
+        return n;
+    }
+
+    private JSONObject bestOf(String cat) {
+        JSONObject best = null;
+        for (JSONObject o : items) {
+            if (!category(o).equals(cat) || price(o) <= 0) continue;
+            if (best == null || price(o) < price(best)) best = o;
+        }
+        return best;
+    }
+
+    private String priceLabel(JSONObject o) {
+        double p = price(o);
+        if (p <= 0) return "—";
+        if (o.optString("minimo").contains("conta"))
+            return String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", p);
+        return String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", p * 1000);
     }
 
     private void editDialog(JSONObject existing) {
@@ -337,13 +574,13 @@ public class MainActivity extends Activity {
         e.setHint(hint);
         e.setHintTextColor(MUTED);
         e.setText(value);
-        e.setTextColor(TEXT);
+        e.setTextColor(INK);
         e.setTextSize(16);
         e.setSingleLine(true);
         e.setPadding(dp(14), dp(11), dp(14), dp(11));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(BG);
-        bg.setCornerRadius(dp(10));
+        bg.setCornerRadius(dp(12));
         e.setBackground(bg);
         if (decimal) e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
