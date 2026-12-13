@@ -1,6 +1,16 @@
 package com.estelar.fornecedores;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -58,6 +68,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         load();
+        SplashView splash = new SplashView(this);
+        setContentView(splash);
+        splash.start();
+        new Handler(Looper.getMainLooper()).postDelayed(this::buildMain, 1900);
+    }
+
+    private void buildMain() {
         getWindow().setStatusBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
@@ -588,6 +605,100 @@ public class MainActivity extends Activity {
         lp.bottomMargin = dp(10);
         parent.addView(e, lp);
         return e;
+    }
+
+
+    // ---------- ANIMACAO DE ABERTURA ----------
+    private class SplashView extends View {
+        private float progress = 0f;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        SplashView(Context ctx) { super(ctx); }
+
+        void start() {
+            ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
+            anim.setDuration(1500);
+            anim.setInterpolator(new DecelerateInterpolator());
+            anim.addUpdateListener(a -> {
+                progress = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            anim.start();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            canvas.drawColor(BG);
+            float cx = getWidth() / 2f;
+            float cy = getHeight() * 0.42f;
+
+            // etiqueta surgindo com leve giro e escala
+            float t = Math.min(1f, progress / 0.55f);
+            float scale = 0.6f + 0.4f * new OvershootInterpolator(1.6f).getInterpolation(t);
+            float angle = -14f * (1f - t);
+            float size = dp(56) * scale;
+
+            canvas.save();
+            canvas.translate(cx, cy);
+            canvas.rotate(angle);
+            Path tag = new Path();
+            tag.moveTo(-size, -size);
+            tag.lineTo(size * 0.35f, -size);
+            tag.lineTo(size, -size * 0.35f);
+            tag.lineTo(-size * 0.15f, size);
+            tag.lineTo(-size, size * 0.15f);
+            tag.close();
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(INK);
+            paint.setAlpha((int) (255 * t));
+            canvas.drawPath(tag, paint);
+            // furo
+            paint.setColor(BG);
+            canvas.drawCircle(-size * 0.55f, -size * 0.55f, size * 0.16f, paint);
+            // linhas desenhadas em sequencia
+            paint.setColor(BG);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeWidth(size * 0.13f);
+            float lineT = Math.max(0f, Math.min(1f, (progress - 0.45f) / 0.3f));
+            if (lineT > 0) {
+                paint.setStyle(Paint.Style.STROKE);
+                canvas.drawLine(-size * 0.45f, size * 0.28f,
+                        -size * 0.45f + size * 0.75f * lineT, size * 0.28f, paint);
+                float line2 = Math.max(0f, Math.min(1f, (progress - 0.6f) / 0.3f));
+                if (line2 > 0)
+                    canvas.drawLine(-size * 0.45f, size * 0.58f,
+                            -size * 0.45f + size * 0.5f * line2, size * 0.58f, paint);
+            }
+            canvas.restore();
+
+            // nome subindo com fade
+            float textT = Math.max(0f, Math.min(1f, (progress - 0.5f) / 0.4f));
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(INK);
+            paint.setAlpha((int) (255 * textT));
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextSize(dp(30));
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            canvas.drawText("Fornecedores", cx, cy + dp(105) + dp(14) * (1f - textT), paint);
+
+            paint.setColor(MUTED);
+            paint.setAlpha((int) (255 * textT));
+            paint.setTextSize(dp(14));
+            paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            canvas.drawText("seus vendedores, num lugar só", cx, cy + dp(132) + dp(14) * (1f - textT), paint);
+
+            // barra de progresso fina
+            float barW = dp(120);
+            float barY = getHeight() * 0.86f;
+            paint.setColor(LINE);
+            paint.setAlpha(255);
+            canvas.drawRoundRect(new RectF(cx - barW / 2, barY, cx + barW / 2, barY + dp(4)),
+                    dp(2), dp(2), paint);
+            paint.setColor(INK);
+            canvas.drawRoundRect(new RectF(cx - barW / 2, barY,
+                    cx - barW / 2 + barW * progress, barY + dp(4)), dp(2), dp(2), paint);
+        }
     }
 
     private double price(JSONObject o) {
