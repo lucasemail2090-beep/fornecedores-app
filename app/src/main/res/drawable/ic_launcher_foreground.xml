@@ -6,17 +6,17 @@
     android:viewportHeight="108">
     <!-- etiqueta de preco amarela -->
     <path
-        android:fillColor="#FFC400"
+        android:fillColor="#007AFF"
         android:pathData="M30,30 L62,30 L82,50 L54,78 L30,54 Z" />
     <!-- furo da etiqueta -->
     <path
-        android:fillColor="#0F1420"
+        android:fillColor="#FFFFFF"
         android:pathData="M42,42 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
     <!-- linhas da etiqueta -->
     <path
-        android:fillColor="#0F1420"
+        android:fillColor="#FFFFFF"
         android:pathData="M40,58 L58,58 L58,62.5 L40,62.5 Z" />
     <path
-        android:fillColor="#0F1420"
+        android:fillColor="#FFFFFF"
         android:pathData="M40,66 L52,66 L52,70.5 L40,70.5 Z" />
 </vector>
