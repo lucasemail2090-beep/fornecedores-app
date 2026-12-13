@@ -78,25 +78,48 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(BG);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setFillViewport(true);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(20), dp(26), dp(20), dp(28));
-        scroll.addView(content);
-        root.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        content.setPadding(dp(20), dp(26), dp(20), dp(110));
+        scroll.addView(content, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         tabBar = new LinearLayout(this);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setGravity(Gravity.CENTER_VERTICAL);
         tabBar.setBackgroundColor(Color.WHITE);
-        tabBar.setPadding(dp(12), dp(8), dp(12), dp(14));
-        tabBar.setElevation(dp(8));
-        root.addView(tabBar);
+        tabBar.setPadding(dp(16), dp(8), dp(16), dp(16));
+        tabBar.setElevation(dp(12));
+        FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        barLp.gravity = Gravity.BOTTOM;
+        root.addView(tabBar, barLp);
+
+        Button fab = new Button(this);
+        fab.setText("+");
+        fab.setTextSize(26);
+        fab.setTextColor(Color.WHITE);
+        fab.setAllCaps(false);
+        fab.setPadding(0, 0, 0, dp(3));
+        GradientDrawable fabBg = new GradientDrawable();
+        fabBg.setShape(GradientDrawable.OVAL);
+        fabBg.setColor(INK);
+        fab.setBackground(fabBg);
+        fab.setElevation(dp(10));
+        fab.setOnClickListener(v -> editDialog(null));
+        FrameLayout.LayoutParams fabLp = new FrameLayout.LayoutParams(dp(58), dp(58));
+        fabLp.gravity = Gravity.BOTTOM | Gravity.END;
+        fabLp.rightMargin = dp(20);
+        fabLp.bottomMargin = dp(96);
+        root.addView(fab, fabLp);
 
         setContentView(root);
         render();
@@ -408,27 +431,7 @@ public class MainActivity extends Activity {
         tabBar.removeAllViews();
         tabBar.addView(tabItem("⌂", "Início", 0), weighted(1, 0));
         tabBar.addView(tabItem("☰", "Vendedores", 1), weighted(1, 0));
-
-        Button add = new Button(this);
-        add.setText("+");
-        add.setTextSize(24);
-        add.setTextColor(Color.WHITE);
-        add.setAllCaps(false);
-        add.setPadding(0, 0, 0, dp(3));
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(INK);
-        add.setBackground(circle);
-        add.setOnClickListener(v -> editDialog(null));
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(52), dp(52));
-        alp.leftMargin = dp(8);
-        alp.rightMargin = dp(8);
-        tabBar.addView(add, alp);
-
         tabBar.addView(tabItem("◔", "Resumo", 2), weighted(1, 0));
-        // espaco fantasma pra centralizar o +
-        View ghost = new View(this);
-        tabBar.addView(ghost, weighted(1, 0));
     }
 
     private View tabItem(String icon, String label, int index) {
