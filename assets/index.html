@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coladinho</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header><img src="logo.svg" width="43" alt="">Coladinho<div class="grow"></div><button id="search" aria-label="Buscar"></button><button id="layout" aria-label="Alternar visualização"></button></header>
+<main>
+<h1>Meu mural <svg width="38" height="36" viewBox="0 0 40 40"><path d="M5 17L10 4M14 24L30 12M18 33L34 32" stroke="#9960e5" stroke-width="5" stroke-linecap="round"/></svg></h1>
+<input id="query" hidden type="search" placeholder="Buscar no mural…" aria-label="Buscar no mural">
+<nav id="filters"></nav><section id="board"></section>
+</main>
+<button class="primary" id="add">＋ Novo post-it</button>
+<div id="shade" hidden><form id="editor">
+<div class="row"><button type="button" id="close" aria-label="Fechar"></button><strong id="heading"></strong><span class="grow"></span><button id="trash" type="button" aria-label="Excluir"></button></div>
+<nav id="types"></nav>
+<input id="title" maxlength="100" placeholder="Título" aria-label="Título">
+<textarea id="body" rows="5" placeholder="Escreva aqui…"></textarea>
+<label id="when">Data e hora<input type="datetime-local" id="date"></label>
+<label id="finished"><input type="checkbox" id="done"> Lembrete concluído</label>
+<div id="colors" class="row"></div>
+<button class="primary" id="save">Salvar</button>
+</form></div>
+<div role="status" id="toast" hidden></div>
+<div id="intro"><img src="logo.svg" width="104" alt="">Coladinho</div>
+<script src="app.js"></script></body></html>
